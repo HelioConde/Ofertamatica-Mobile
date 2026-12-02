@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Consultor de Preço Primor Supermercado",
+    "name": "Coletor de Etiquetas Primor",
     "slug": "ofertamatica-mobile",
-    "version": "0.1.2",
+    "version": "0.2.0",
     "orientation": "portrait",
     "android": {
       "package": "com.helioconde.ofertamatica.mobile",
@@ -13,7 +13,7 @@
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ],
-      "versionCode": 3
+      "versionCode": 4
     },
     "plugins": [
       [
@@ -21,6 +21,14 @@
         {
           "cameraPermission": "Permitir a câmera para leitura de códigos de barras",
           "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
         }
       ]
     ],

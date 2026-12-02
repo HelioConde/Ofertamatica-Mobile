@@ -1,5 +1,6 @@
-// Expo substitutes this build-time value. Never commit a store's internal IP.
-const defaults = Object.freeze({host:process.env.EXPO_PUBLIC_GERTEC_HOST || '',port:'6500'});
+// Expo substitui este valor em tempo de build. Nunca versionar o IP interno da loja.
+// É o IP do nosso servidor Node (ponte com o Oracle), não o do banco.
+const defaults = Object.freeze({host:process.env.EXPO_PUBLIC_SUPERUS_HOST || '',port:'3380'});
 function validServer(config){
  if(!config || typeof config.host!=='string' || typeof config.port!=='string')return false;
  const parts=config.host.split('.');
