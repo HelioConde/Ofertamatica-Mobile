@@ -148,10 +148,16 @@ function Reader() {
       <Text style={s.muted}>Tudo salvo só neste aparelho. Use a rede Wi-Fi da loja.</Text>
     </View>}
 
-    {scanning?<View style={s.card}><View style={s.camera}><CameraView style={StyleSheet.absoluteFill} facing="back" enableTorch={torch} barcodeScannerSettings={{barcodeTypes:types}} onBarcodeScanned={({data})=>{if(locked.current||!validCodigo(data))return;locked.current=true;consultar(data);}}/><View pointerEvents="none" style={s.target}/></View><Text style={s.muted}>Aponte para o código de barras.</Text><Btn title={torch?'Desligar lanterna':'Ligar lanterna'} secondary onPress={()=>setTorch(!torch)}/><Btn title="Cancelar" secondary onPress={()=>{locked.current=true;setScanning(false);setTorch(false);}}/></View>
-      :<Btn title="Escanear código de barras" onPress={openScanner} disabled={busy||!ready||settings}/>}
+    {scanning&&<View style={s.card}><View style={s.camera}><CameraView style={StyleSheet.absoluteFill} facing="back" enableTorch={torch} barcodeScannerSettings={{barcodeTypes:types}} onBarcodeScanned={({data})=>{if(locked.current||!validCodigo(data))return;locked.current=true;consultar(data);}}/><View pointerEvents="none" style={s.target}/></View><Text style={s.muted}>Aponte para o código de barras.</Text><Btn title={torch?'Desligar lanterna':'Ligar lanterna'} secondary onPress={()=>setTorch(!torch)}/><Btn title="Cancelar" secondary onPress={()=>{locked.current=true;setScanning(false);setTorch(false);}}/></View>}
 
-    <View style={s.card}><Text style={s.label}>Código de barras ou código interno</Text><TextInput style={s.input} value={ean} onChangeText={setEAN} keyboardType="number-pad" maxLength={14} editable={!busy&&!scanning&&!settings} placeholder="Digite o código"/><Btn title="Consultar preço" disabled={busy||scanning||!ready||settings||!validCodigo(ean)} onPress={()=>consultar(ean)}/></View>
+    <View style={s.card}>
+      <Text style={s.label}>Código de barras ou código interno</Text>
+      <View style={s.linhaBusca}>
+        <TextInput style={[s.input,{flex:1}]} value={ean} onChangeText={setEAN} keyboardType="number-pad" maxLength={14} editable={!busy&&!scanning&&!settings} placeholder="Digite o código" returnKeyType="search" onSubmitEditing={()=>consultar(ean)}/>
+        <Pressable accessibilityRole="button" accessibilityLabel="Consultar preço" disabled={busy||scanning||!ready||settings||!validCodigo(ean)} onPress={()=>consultar(ean)} style={[s.sendBtn,(busy||scanning||!ready||settings||!validCodigo(ean))&&{opacity:.5}]}><Text style={s.sendIcon}>🔍</Text></Pressable>
+      </View>
+      <Btn title="Escanear código de barras" onPress={openScanner} disabled={busy||scanning||!ready||settings}/>
+    </View>
 
     {busy&&<View style={s.card}><ActivityIndicator color="#177052"/><Text style={s.muted}>Consultando servidor…</Text></View>}
     {error!==''&&<View style={s.card}><Text accessibilityRole="alert" style={s.error}>{error}</Text></View>}
@@ -191,4 +197,5 @@ const s=StyleSheet.create({
   sep:{height:1,backgroundColor:'#e2eee8',marginVertical:4},
   linha:{paddingVertical:12,paddingHorizontal:12,borderRadius:10,backgroundColor:'#f2f6f4'},linhaSel:{backgroundColor:'#cfe9dd',borderWidth:1,borderColor:'#17694f'},linhaTxt:{fontSize:16,color:'#112e24',fontWeight:'600'},
   linhaBusca:{flexDirection:'row',gap:8,alignItems:'center'},
+  sendBtn:{width:56,height:52,borderRadius:10,backgroundColor:'#17694f',alignItems:'center',justifyContent:'center'},sendIcon:{fontSize:22,color:'white'},
 });
