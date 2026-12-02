@@ -1,6 +1,6 @@
 // Cliente HTTP do coletor Superus. Fala com o nosso servidor Node na rede da
 // loja (ele é quem acessa o Oracle; a senha fica só no PC, nunca no celular).
-// Endpoints: GET /api/produto?codigo= e POST /api/fila {codigo}.
+// Endpoints: /api/produto, /api/fila, /api/lojas, /api/usuarios.
 
 // Aceita EAN/UPC/GTIN e também código interno (1 a 14 dígitos), igual ao servidor.
 const validCodigo = (s) => /^\d{1,14}$/.test(String(s == null ? '' : s).trim());
@@ -14,21 +14,25 @@ function formatarPreco(valor) {
 }
 
 const urlBase = (host, port) => `http://${String(host).trim()}:${Number(port)}`;
+const temValor = (v) => v !== null && v !== undefined && String(v).trim() !== '';
 
 function mapProduto(p) {
   if (!p) return null;
   const preco = p.preco == null ? null : Number(p.preco);
+  const promo = p.precoPromocional == null ? null : Number(p.precoPromocional);
   return {
     codigo: p.codigo,
     name: p.nome,
     embalagem: p.embalagem || '',
     preco,
     price: formatarPreco(preco),
+    precoPromocional: promo,
+    promoPrice: formatarPreco(promo),
+    promoFim: p.promoFim || null,
     naFila: !!p.naFila,
   };
 }
 
-// Faz a requisição com timeout e devolve { status, body }. Erros de rede sobem.
 async function pedir(fetchImpl, metodo, url, corpo, timeoutMs) {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
@@ -50,9 +54,8 @@ async function pedir(fetchImpl, metodo, url, corpo, timeoutMs) {
   }
 }
 
-// Erros de HTTP comuns a consulta e fila. Devolve a mensagem amigável ou null.
-function erroHttp(status, body) {
-  if (status === 400) return 'Código inválido.';
+function erroHttp(status) {
+  if (status === 400) return 'Dados inválidos (código, loja ou usuário).';
   if (status === 401) return 'PIN incorreto.';
   if (status === 503) return 'Sem conexão com o banco. Tente de novo em instantes.';
   if (status >= 500) return 'Erro no servidor (' + status + ').';
@@ -60,25 +63,47 @@ function erroHttp(status, body) {
   return null;
 }
 
-async function lookup({ fetchImpl = fetch, host, port, codigo, timeoutMs = 8000 }) {
+async function lookup({ fetchImpl = fetch, host, port, codigo, loja, timeoutMs = 8000 }) {
   if (!validCodigo(codigo)) throw new Error('Código inválido.');
   const alvo = String(codigo).trim();
-  const { status, body } = await pedir(fetchImpl, 'GET', `${urlBase(host, port)}/api/produto?codigo=${encodeURIComponent(alvo)}`, null, timeoutMs);
-  const erro = erroHttp(status, body);
+  let url = `${urlBase(host, port)}/api/produto?codigo=${encodeURIComponent(alvo)}`;
+  if (temValor(loja)) url += `&loja=${encodeURIComponent(loja)}`;
+  const { status, body } = await pedir(fetchImpl, 'GET', url, null, timeoutMs);
+  const erro = erroHttp(status);
   if (erro) throw new Error(erro);
   if (status === 404) return { status: 'not_found', dica: body && body.dica ? body.dica : null };
   const p = mapProduto(body);
-  return { ...p, status: p.preco == null ? 'no_price' : 'found' };
+  const temPreco = p.precoPromocional != null || p.preco != null;
+  return { ...p, status: temPreco ? 'found' : 'no_price' };
 }
 
-async function enqueue({ fetchImpl = fetch, host, port, codigo, timeoutMs = 8000 }) {
+async function enqueue({ fetchImpl = fetch, host, port, codigo, loja, usuario, timeoutMs = 8000 }) {
   if (!validCodigo(codigo)) throw new Error('Código inválido.');
-  const alvo = String(codigo).trim();
-  const { status, body } = await pedir(fetchImpl, 'POST', `${urlBase(host, port)}/api/fila`, { codigo: alvo }, timeoutMs);
-  const erro = erroHttp(status, body);
+  const corpo = { codigo: String(codigo).trim() };
+  if (temValor(loja)) corpo.loja = Number(loja);
+  if (temValor(usuario)) corpo.usuario = Number(usuario);
+  const { status, body } = await pedir(fetchImpl, 'POST', `${urlBase(host, port)}/api/fila`, corpo, timeoutMs);
+  const erro = erroHttp(status);
   if (erro) throw new Error(erro);
   if (status === 404) return { status: 'not_found', dica: body && body.dica ? body.dica : null };
   return { status: body && body.status, produto: mapProduto(body && body.produto) };
 }
 
-module.exports = { validCodigo, formatarPreco, lookup, enqueue };
+async function listarLojas({ fetchImpl = fetch, host, port, timeoutMs = 8000 }) {
+  const { status, body } = await pedir(fetchImpl, 'GET', `${urlBase(host, port)}/api/lojas`, null, timeoutMs);
+  const erro = erroHttp(status);
+  if (erro) throw new Error(erro);
+  return (body && body.lojas) || [];
+}
+
+async function buscarUsuarios({ fetchImpl = fetch, host, port, q, timeoutMs = 8000 }) {
+  const termo = String(q || '').trim();
+  if (termo.length < 2) return [];
+  const url = `${urlBase(host, port)}/api/usuarios?q=${encodeURIComponent(termo)}`;
+  const { status, body } = await pedir(fetchImpl, 'GET', url, null, timeoutMs);
+  const erro = erroHttp(status);
+  if (erro) throw new Error(erro);
+  return (body && body.usuarios) || [];
+}
+
+module.exports = { validCodigo, formatarPreco, lookup, enqueue, listarLojas, buscarUsuarios };

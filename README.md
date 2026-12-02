@@ -21,11 +21,20 @@ Expo Go não é usado (dev-client). O GitHub Actions produz o APK de teste após
 validação. Valide primeiro no emulador/dispositivo e depois na rede autorizada.
 
 ## API usada (servidor Node)
-- `GET /api/produto?codigo=` → `{codigo, nome, embalagem, preco, naFila}`.
-- `POST /api/fila` com `{ "codigo": "..." }` → `{status:'adicionado'|'ja_na_fila', produto}`.
+- `GET /api/produto?codigo=&loja=` → `{codigo, nome, embalagem, preco, precoPromocional, promoFim, naFila}`.
+- `POST /api/fila` com `{ "codigo": "...", "loja": N, "usuario": N }` → `{status, produto}`.
+- `GET /api/lojas` → `{lojas:[{codigo,nome}]}` (seletor de loja no app).
+- `GET /api/usuarios?q=` → `{usuarios:[{codigo,nome}]}` (busca por nome; 2+ letras).
 - `GET /api/status` → `{ok:true}`.
 O cliente HTTP fica em `src/superus.js` (com timeout e mensagens de erro claras);
-preço formatado em `R$ 0,00` no padrão brasileiro. Sem cache de preços.
+preço formatado em `R$ 0,00`. Mostra promoção vigente (preço e data final). Sem cache.
+
+## Loja e usuário
+- **Loja** escolhida no menu ☰ (lista vem de `/api/lojas`): a consulta de preço e a
+  fila usam essa loja. Preço e promoção são por loja.
+- **Usuário** escolhido por nome no menu ☰: cada pessoa usa o seu código, para o
+  Superus separar as etiquetas por usuário em "Vindos do Coletor" (não mistura).
+- Ambos salvos só no aparelho. Configure um por celular/pessoa.
 
 ## Configuração do servidor no app
 Menu no canto superior direito. IP + porta validados e salvos só no aparelho.
