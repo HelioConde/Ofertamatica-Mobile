@@ -2,7 +2,7 @@
   "expo": {
     "name": "Coletor de Etiquetas Primor",
     "slug": "ofertamatica-mobile",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "orientation": "portrait",
     "android": {
       "package": "com.helioconde.ofertamatica.mobile",
@@ -13,7 +13,7 @@
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ],
-      "versionCode": 5
+      "versionCode": 6
     },
     "plugins": [
       [
@@ -23,14 +23,7 @@
           "recordAudioAndroid": false
         }
       ],
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "usesCleartextTraffic": true
-          }
-        }
-      ]
+      "./plugins/trust-ca.js"
     ],
     "newArchEnabled": false
   }

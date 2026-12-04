@@ -1,13 +1,20 @@
-// Expo substitui este valor em tempo de build. Nunca versionar o IP interno da loja.
-// É o IP do nosso servidor Node (ponte com o Oracle), não o do banco.
-const defaults = Object.freeze({host:process.env.EXPO_PUBLIC_SUPERUS_HOST || '',port:'3380'});
-function validServer(config){
- if(!config || typeof config.host!=='string' || typeof config.port!=='string')return false;
- const parts=config.host.split('.');
- return parts.length===4 && parts.every(p=>/^(0|[1-9]\d{0,2})$/.test(p)&&Number(p)<=255)&&/^\d{1,5}$/.test(config.port)&&Number(config.port)>=1&&Number(config.port)<=65535;
+// Conexão do coletor, resolvida em tempo de build (nunca versionada):
+//  - EXPO_PUBLIC_SUPERUS_HOST   → IP do servidor Node na LAN da loja (base HTTPS:3443)
+//  - EXPO_PUBLIC_SUPERUS_FUNNEL → URL pública do túnel (Tailscale Funnel)
+// O app sonda a LAN primeiro; se não alcançar, usa o túnel. Não há IP/porta para
+// o usuário digitar e não há senha: o servidor não exige PIN.
+
+const PORTA_LAN = '3443';
+
+// Monta a base HTTPS da LAN a partir do IP. Host vazio/ausente → sem LAN (só túnel).
+function montarLanBase(host) {
+  const h = String(host == null ? '' : host).trim();
+  return h ? `https://${h}:${PORTA_LAN}` : '';
 }
-function readSettings(raw){
- try{const saved=JSON.parse(raw);if(validServer(saved))return saved;}catch{}
- return {...defaults};
-}
-module.exports={defaults,validServer,readSettings};
+
+const defaults = Object.freeze({
+  lanBase: montarLanBase(process.env.EXPO_PUBLIC_SUPERUS_HOST),
+  funnelBase: String(process.env.EXPO_PUBLIC_SUPERUS_FUNNEL || '').trim().replace(/\/$/, ''),
+});
+
+module.exports = { defaults, montarLanBase, PORTA_LAN };
