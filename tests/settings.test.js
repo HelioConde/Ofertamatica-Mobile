@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 // settings.js lê variáveis EXPO_PUBLIC_* em tempo de carga do módulo. Para testar,
 // definimos as variáveis e recarregamos o módulo isolado do cache.
 function carregar(env) {
-  for (const k of ['EXPO_PUBLIC_SUPERUS_HOST', 'EXPO_PUBLIC_SUPERUS_FUNNEL', 'EXPO_PUBLIC_SUPERUS_PIN']) delete process.env[k];
+  for (const k of ['EXPO_PUBLIC_SUPERUS_HOST', 'EXPO_PUBLIC_SUPERUS_FUNNEL']) delete process.env[k];
   Object.assign(process.env, env);
   delete require.cache[require.resolve('../src/settings')];
   return require('../src/settings');
@@ -25,11 +25,9 @@ test('base do túnel vem do build e perde a barra final', () => {
   assert.equal(defaults.funnelBase, 'https://usuario-pc.taila17108.ts.net');
 });
 
-test('PIN vem do build; vazio quando não definido', () => {
-  const comPin = carregar({ EXPO_PUBLIC_SUPERUS_PIN: 'primor@123' });
-  assert.equal(comPin.defaults.pin, 'primor@123');
-  const semPin = carregar({});
-  assert.equal(semPin.defaults.pin, '');
+test('não há PIN na configuração', () => {
+  const { defaults } = carregar({});
+  assert.equal('pin' in defaults, false);
 });
 
 test('montarLanBase ignora espaços e host vazio', () => {

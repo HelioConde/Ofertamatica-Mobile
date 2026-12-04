@@ -8,7 +8,6 @@ const {validCodigo, resolverBase, lookup, enqueue, listarLojas, buscarUsuarios} 
 const types = ['ean13','ean8','upc_a','itf14'];
 const K_LOJA = 'primor.loja.v1';
 const K_USER = 'primor.user.v1';
-const PIN = defaults.pin;
 
 function Btn({title, onPress, disabled, secondary}) {
   return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.button,secondary&&s.secondary,disabled&&{opacity:.5}]}>
@@ -31,7 +30,7 @@ function Reader() {
   async function conectar(){
     setConectando(true);
     try {
-      const {base:b,modo:m}=await resolverBase({lanBase:defaults.lanBase,funnelBase:defaults.funnelBase,pin:PIN});
+      const {base:b,modo:m}=await resolverBase({lanBase:defaults.lanBase,funnelBase:defaults.funnelBase});
       setBase(b); setModo(m); return b;
     } catch { setBase(defaults.funnelBase||defaults.lanBase); setModo('site'); return defaults.funnelBase||defaults.lanBase; }
     finally { setConectando(false); }
@@ -63,7 +62,7 @@ function Reader() {
   async function carregarLojas(b){
     if(!b){setLojas([]);setLojasMsg('Sem conexão com o servidor. Toque em Reconectar.');return;}
     setLojasMsg('Carregando lojas…');
-    try { const l=await listarLojas({base:b,pin:PIN}); setLojas(l); setLojasMsg(l.length?'':'Nenhuma loja retornada.'); }
+    try { const l=await listarLojas({base:b}); setLojas(l); setLojasMsg(l.length?'':'Nenhuma loja retornada.'); }
     catch(e){ setLojas([]); setLojasMsg(e.message); }
   }
 
@@ -74,7 +73,7 @@ function Reader() {
     if(q.length<2){setUserMsg('Digite ao menos 2 letras do nome.');setUsuariosLista([]);return;}
     if(!base){setUserMsg('Sem conexão com o servidor. Toque em Reconectar.');return;}
     setUserMsg('Buscando…');
-    try{ const us=await buscarUsuarios({base,pin:PIN,q}); setUsuariosLista(us); setUserMsg(us.length?'':'Nenhum usuário encontrado.'); }
+    try{ const us=await buscarUsuarios({base,q}); setUsuariosLista(us); setUserMsg(us.length?'':'Nenhum usuário encontrado.'); }
     catch(e){ setUsuariosLista([]); setUserMsg(e.message); }
   }
 
@@ -88,7 +87,7 @@ function Reader() {
     if(!loja) {setError('Escolha a loja no menu ☰.'); showSettings(); return;}
     pending.current=true; setBusy(true);
     try {
-      const r=await lookup({base,pin:PIN,codigo:value,loja:loja.codigo});
+      const r=await lookup({base,codigo:value,loja:loja.codigo});
       setResult(r);
       if(r.status==='not_found') setError(r.dica||'Produto não encontrado.');
     }
@@ -101,7 +100,7 @@ function Reader() {
     setPrinting(true); setError('');
     const codigo=result.codigo!=null?String(result.codigo):ean;
     try {
-      const r=await enqueue({base,pin:PIN,codigo,loja:loja?loja.codigo:undefined,usuario:usuario.codigo});
+      const r=await enqueue({base,codigo,loja:loja?loja.codigo:undefined,usuario:usuario.codigo});
       if(r.status==='not_found'){setError('Produto não encontrado para a fila.');}
       else {setEnqueued(r.status); setResult(rr=>rr?{...rr,naFila:true}:rr);}
     }

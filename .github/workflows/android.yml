@@ -29,7 +29,6 @@ jobs:
         env:
           EXPO_PUBLIC_SUPERUS_HOST: ${{ secrets.SUPERUS_HOST }}
           EXPO_PUBLIC_SUPERUS_FUNNEL: ${{ secrets.SUPERUS_FUNNEL }}
-          EXPO_PUBLIC_SUPERUS_PIN: ${{ secrets.SUPERUS_PIN }}
         working-directory: android
         run: ./gradlew :app:assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4

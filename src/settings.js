@@ -1,9 +1,8 @@
 // Conexão do coletor, resolvida em tempo de build (nunca versionada):
-//  - EXPO_PUBLIC_SUPERUS_HOST  → IP do servidor Node na LAN da loja (base HTTPS:3443)
-//  - EXPO_PUBLIC_SUPERUS_FUNNEL→ URL pública do túnel (Tailscale Funnel)
-//  - EXPO_PUBLIC_SUPERUS_PIN   → PIN do coletor (exigido fora de /api/status)
-// O app sonda a LAN primeiro; se não alcançar, usa o túnel. Não há IP/porta
-// para o usuário digitar.
+//  - EXPO_PUBLIC_SUPERUS_HOST   → IP do servidor Node na LAN da loja (base HTTPS:3443)
+//  - EXPO_PUBLIC_SUPERUS_FUNNEL → URL pública do túnel (Tailscale Funnel)
+// O app sonda a LAN primeiro; se não alcançar, usa o túnel. Não há IP/porta para
+// o usuário digitar e não há senha: o servidor não exige PIN.
 
 const PORTA_LAN = '3443';
 
@@ -16,7 +15,6 @@ function montarLanBase(host) {
 const defaults = Object.freeze({
   lanBase: montarLanBase(process.env.EXPO_PUBLIC_SUPERUS_HOST),
   funnelBase: String(process.env.EXPO_PUBLIC_SUPERUS_FUNNEL || '').trim().replace(/\/$/, ''),
-  pin: process.env.EXPO_PUBLIC_SUPERUS_PIN || '',
 });
 
 module.exports = { defaults, montarLanBase, PORTA_LAN };
